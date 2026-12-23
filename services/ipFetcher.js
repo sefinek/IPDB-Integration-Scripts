@@ -62,7 +62,7 @@ const refreshServerIPs = () => {
 	return refreshing;
 };
 
-if (IP_ASSIGNMENT === 'dynamic') new CronJob(IP_REFRESH_SCHEDULE || '0 */6 * * *', refreshServerIPs, null, true);
+if (IP_ASSIGNMENT === 'dynamic') CronJob.from({ cronTime: IP_REFRESH_SCHEDULE || '0 */6 * * *', onTick: refreshServerIPs, start: true, waitForCompletion: true });
 
 module.exports = Object.freeze({
 	refreshServerIPs,

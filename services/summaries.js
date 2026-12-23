@@ -95,5 +95,5 @@ const summaryEmbed = async () => {
 
 module.exports = async () => {
 	// await summaryEmbed();
-	new CronJob('0 0 * * *', summaryEmbed, null, true);
+	CronJob.from({ cronTime: '0 0 * * *', onTick: summaryEmbed, start: true, waitForCompletion: true });
 };

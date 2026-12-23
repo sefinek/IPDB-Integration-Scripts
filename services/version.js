@@ -31,5 +31,5 @@ const checkForUpdates = async (startup = false) => {
 
 (async () => {
 	await checkForUpdates(true);
-	new CronJob(CHECK_SCHEDULE, () => checkForUpdates(), null, true);
+	CronJob.from({ cronTime: CHECK_SCHEDULE, onTick: () => checkForUpdates(), start: true, waitForCompletion: true });
 })();
