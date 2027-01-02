@@ -10,6 +10,8 @@ module.exports = zoneTag => {
 			AND: [
 				{ action_neq: 'allow' },
 				{ action_neq: 'skip' },
+				// Log-only rules take no action and often match ordinary traffic (e.g. managed rules covering /_next/image)
+				{ action_neq: 'log' },
 				// Issuing a challenge is not evidence of abuse: it is shown to anyone a rule is unsure about, including real visitors
 				{ action_neq: 'challenge' },
 				{ action_neq: 'jschallenge' },
