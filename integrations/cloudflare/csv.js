@@ -3,11 +3,16 @@ const path = require('node:path');
 const { existsSync } = require('node:fs');
 const { parse } = require('csv-parse/sync');
 const { stringify } = require('csv-stringify/sync');
+const { MAIN } = require('../../../config.js');
+const { atomicWriteFile } = require('../../services/writeQueue.js');
 const logger = require('../../core/logger.js');
 
 const CSV_FILE = path.join(__dirname, '..', '..', '..', 'tmp', 'reported_ips.csv');
 const CSV_COLUMNS = ['Timestamp', 'CF RayID', 'IP', 'Country', 'Hostname', 'Endpoint', 'User-Agent', 'Action taken', 'Status', 'Sefinek API'];
 const MAX_CSV_SIZE = 1024 * 1024;
+const REPORTED_STATUSES = new Set(['REPORTED', 'READY_FOR_BULK_REPORT', 'RL_BULK_REPORT']);
+
+let rotationSize = MAX_CSV_SIZE;
 
 const CSV_STRINGIFY_OPTS = {
 	header: true,
@@ -37,18 +42,27 @@ const ensureCSVExists = async () => {
 	}
 };
 
+const selectRetainedRows = rows => {
+	const retention = Math.max(MAIN.IP_REPORT_COOLDOWN || 0, MAIN.CLOUDFLARE_TIME_RANGE || 12 * 60 * 60 * 1000);
+	const cutoff = Date.now() - retention;
+	return rows.filter(row => REPORTED_STATUSES.has(row['Status']) && Date.parse(row['Timestamp']) >= cutoff);
+};
+
 const checkCSVSize = async () => {
 	try {
 		if (!existsSync(CSV_FILE)) return;
 		const stats = await fs.stat(CSV_FILE);
 
-		if (stats.size > MAX_CSV_SIZE) {
+		if (stats.size > rotationSize) {
 			const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 			const backupPath = `${CSV_FILE}.${timestamp}.bkp`;
 
 			await fs.copyFile(CSV_FILE, backupPath);
-			await fs.writeFile(CSV_FILE, stringify([], CSV_STRINGIFY_OPTS));
-			logger.success(`CSV size limit exceeded (${(MAX_CSV_SIZE / (1024 * 1024)).toFixed(2)} MB). Backup saved as "${path.basename(backupPath)}", original file cleared.`);
+			const retained = selectRetainedRows(parse(await fs.readFile(CSV_FILE, 'utf-8'), CSV_PARSE_OPTS));
+			const output = stringify(retained, CSV_STRINGIFY_OPTS);
+			await atomicWriteFile(CSV_FILE, output);
+			rotationSize = Math.max(MAX_CSV_SIZE, Buffer.byteLength(output) * 2);
+			logger.success(`CSV size limit exceeded (${(stats.size / (1024 * 1024)).toFixed(2)} MB). Backup saved as "${path.basename(backupPath)}", ${retained.length} recent reports kept.`);
 		}
 	} catch (err) {
 		logger.error(`Failed to check or clear CSV size: ${err.stack}`);
@@ -141,4 +155,5 @@ module.exports = Object.freeze({
 	logToCSV,
 	readReportedIPs,
 	batchUpdateSefinekAPIInCSV,
+	selectRetainedRows,
 });

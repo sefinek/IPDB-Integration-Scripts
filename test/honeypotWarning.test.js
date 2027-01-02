@@ -16,10 +16,12 @@ const loadWarning = (installDir, fileSystem = fs) => {
 		require: name => {
 			if (name === 'node:fs') return fileSystem;
 			if (name === 'node:path') return path;
-			if (name === '../../core/logger.js') return {
-				warn: (...args) => warnings.push(args),
-				error: (...args) => errors.push(args),
-			};
+			if (name === '../../core/logger.js') {
+				return {
+					warn: (...args) => warnings.push(args),
+					error: (...args) => errors.push(args),
+				};
+			}
 			throw new Error(`Unexpected import: ${name}`);
 		},
 	});

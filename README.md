@@ -43,8 +43,6 @@
 | `banners/`      | Startup banners                                                       |
 | `validations/`  | Config validation                                                     |
 
-The `.js` files in the root, `suricata/`, `honeypots/` and `services/cloudflare/` are deprecated stubs that re-export modules from their new location. They are kept so older `index.js` files keep working.
-
 ## Tests
 Run from the root of any integration project (requires its `node_modules` and `config.js`):
 ```bash
